@@ -1,0 +1,190 @@
+# MySQL MCP Server
+
+A reusable, secret-free Model Context Protocol server for MySQL.
+
+This repo is intended to be easy for another AI agent or developer to install, inspect, and configure without copying credentials into source control. All connection settings come from environment variables.
+
+## What It Provides
+
+- `get_connection_info`: show sanitized connection/config status.
+- `ping`: verify the MCP server process is alive.
+- `ping_db`: verify MySQL connectivity.
+- `show_databases`: list databases visible to the configured user.
+- `list_tables`: list tables in a database.
+- `describe_table`: inspect columns for one table.
+- `sql_query`: run parameterized read-only SQL.
+- `sql_execute`: run parameterized write SQL only when explicitly enabled.
+
+## Libraries
+
+Use Python 3.11+ with:
+
+- `mcp`: official Python SDK for FastMCP servers.
+- `pymysql`: pure-Python MySQL client.
+- `cryptography`: TLS/auth support used by PyMySQL in common MySQL deployments.
+- `pytest`: tests.
+- `ruff`: linting.
+- `pip-audit`: dependency audit.
+
+## Install
+
+```powershell
+git clone git@github.com:YOUR_ORG/mysql-mcp-server.git
+cd mysql-mcp-server
+
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
+```
+
+No secrets are committed. Start from `.env.example` only as a reference.
+
+## Environment Variables
+
+Required:
+
+```text
+MYSQL_MCP_HOST=127.0.0.1
+MYSQL_MCP_PORT=3306
+MYSQL_MCP_USER=your_user
+MYSQL_MCP_PASSWORD=your_password
+MYSQL_MCP_DATABASE=optional_default_database
+```
+
+Security controls:
+
+```text
+MYSQL_MCP_SSL=false
+MYSQL_MCP_SSL_VERIFY=true
+MYSQL_MCP_SSL_CA_CERT=
+MYSQL_MCP_SSL_CAPATH=
+MYSQL_MCP_SSL_CLIENT_CERT=
+MYSQL_MCP_SSL_CLIENT_KEY=
+MYSQL_MCP_ALLOW_WRITES=false
+MYSQL_MCP_MAX_ROWS=200
+```
+
+`MYSQL_MCP_SSL=false` is the default because local development usually connects to `127.0.0.1`, `localhost`, a Unix socket, or a Cloud SQL/Auth Proxy style local tunnel. That is not appropriate for direct remote database connections.
+
+For any direct connection across a network you do not fully control, set:
+
+```text
+MYSQL_MCP_SSL=true
+MYSQL_MCP_SSL_VERIFY=true
+MYSQL_MCP_SSL_CA_CERT=C:\Users\YOUR_USER\.mysql-certs\ca.pem
+```
+
+Without TLS, MySQL credentials and query results can be exposed to network observers. Without certificate verification, TLS encryption may still be vulnerable to impersonation or man-in-the-middle attacks.
+
+## Where To Put PEM Files
+
+Do not commit PEM files.
+
+Recommended local locations:
+
+Windows:
+
+```text
+C:\Users\YOUR_USER\.mysql-certs\ca.pem
+C:\Users\YOUR_USER\.mysql-certs\client-cert.pem
+C:\Users\YOUR_USER\.mysql-certs\client-key.pem
+```
+
+macOS/Linux:
+
+```text
+~/.mysql-certs/ca.pem
+~/.mysql-certs/client-cert.pem
+~/.mysql-certs/client-key.pem
+```
+
+Set filesystem permissions so only the current user can read private keys. If a provider gives a CA bundle, pass that bundle as `MYSQL_MCP_SSL_CA_CERT`.
+
+## Run Locally
+
+PowerShell example:
+
+```powershell
+$env:MYSQL_MCP_HOST = '127.0.0.1'
+$env:MYSQL_MCP_PORT = '3306'
+$env:MYSQL_MCP_USER = 'app_user'
+$env:MYSQL_MCP_PASSWORD = 'set-this-outside-git'
+$env:MYSQL_MCP_DATABASE = 'app_db'
+$env:MYSQL_MCP_SSL = 'false'
+$env:MYSQL_MCP_ALLOW_WRITES = 'false'
+
+python -m mysql_mcp_server
+```
+
+The server uses stdio transport by default.
+
+## Configure Codex
+
+Add a server entry to your Codex MCP config. Keep secrets in the environment or a local secret manager, not in the repo.
+
+```toml
+[mcp_servers.mysql_mcp]
+command = "python"
+args = ["-m", "mysql_mcp_server"]
+startup_timeout_sec = 30
+
+[mcp_servers.mysql_mcp.env]
+MYSQL_MCP_HOST = "127.0.0.1"
+MYSQL_MCP_PORT = "3306"
+MYSQL_MCP_USER = "app_user"
+MYSQL_MCP_DATABASE = "app_db"
+MYSQL_MCP_SSL = "false"
+MYSQL_MCP_ALLOW_WRITES = "false"
+```
+
+If your MCP client process was already running when you changed environment variables, restart the client so it inherits the new values.
+
+## Query Parameters
+
+`sql_query` and `sql_execute` accept `params_json`, a JSON array or object passed to PyMySQL parameter substitution.
+
+Use `%s` placeholders:
+
+```sql
+SELECT id, email
+FROM users
+WHERE status = %s
+LIMIT 10
+```
+
+With:
+
+```json
+["active"]
+```
+
+## Write Safety
+
+Writes are disabled by default. `sql_execute` raises an explicit error unless:
+
+```text
+MYSQL_MCP_ALLOW_WRITES=true
+```
+
+Even with writes enabled, the calling agent should preview target rows first and ask for explicit confirmation before running `INSERT`, `UPDATE`, `DELETE`, DDL, or other mutating statements.
+
+## Verify
+
+```powershell
+ruff check .
+pytest
+pip-audit
+```
+
+`pip-audit` may need network access to check current vulnerability data.
+
+## Skill Package
+
+This repo includes an installable Codex skill at:
+
+```text
+packages/mysql-mcp-codex-skill/SKILL.md
+```
+
+Copy the `packages/mysql-mcp-codex-skill` folder into your Codex skills directory to make the usage guidance discoverable by another agent.

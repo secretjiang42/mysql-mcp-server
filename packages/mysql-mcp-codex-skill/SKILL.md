@@ -5,7 +5,9 @@ description: Build, install, configure, and safely use a secret-free MySQL MCP s
 
 # MySQL MCP
 
-Use this skill to install or operate the public `mysql-mcp-server` package.
+Use this skill to install, configure, verify, and safely operate the public `mysql-mcp-server` package.
+
+The skill is the source of truth for agent-facing install and usage instructions.
 
 ## Install The Server
 
@@ -29,6 +31,22 @@ python -m pip install -e ".[dev]"
 ```
 
 Use the venv Python in MCP config so Codex can import the installed package.
+
+Local stdio run test:
+
+```powershell
+$env:MYSQL_MCP_HOST = '127.0.0.1'
+$env:MYSQL_MCP_PORT = '3306'
+$env:MYSQL_MCP_USER = 'app_user'
+$env:MYSQL_MCP_PASSWORD = 'stored-outside-git'
+$env:MYSQL_MCP_DATABASE = 'app_db'
+$env:MYSQL_MCP_SSL = 'false'
+$env:MYSQL_MCP_ALLOW_WRITES = 'false'
+
+python -m mysql_mcp_server
+```
+
+The server uses MCP stdio transport by default.
 
 ## Libraries
 
@@ -163,3 +181,25 @@ LIMIT 10
 ```
 
 Never print raw passwords or secret environment values. `get_connection_info` intentionally returns only `password_set`.
+
+## Verify
+
+Run these from the repo after installation:
+
+```powershell
+ruff check .
+pytest
+pip-audit .
+```
+
+`pip-audit` may need network access. If it cannot run, report the exact failure instead of claiming the audit passed.
+
+## Troubleshooting
+
+If Codex cannot import `mysql_mcp_server`, check that the MCP config `command` points to the repo virtual environment's Python executable.
+
+If environment variables were changed after Codex started, restart Codex so the MCP child process inherits the new values.
+
+If TLS certificate paths fail, verify the exact PEM path exists and is readable by the user running Codex. Do not replace a missing certificate with SSL verification disabled unless the user explicitly accepts that risk.
+
+If `sql_execute` fails with writes disabled, that is expected fail-closed behavior. Enable writes only after explicit user confirmation.

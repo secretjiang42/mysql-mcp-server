@@ -31,6 +31,7 @@ python -m pip install -e ".[dev]"
 ```
 
 Use the venv Python in MCP config so Codex can import the installed package.
+Do not rely on a global `python`; another package named `mysql_mcp_server` may already be installed globally and can cause misleading imports or test failures.
 
 Local stdio run test:
 
@@ -59,15 +60,22 @@ Use:
 
 ## Configuration
 
-Required variables:
+Required at startup:
+
+```text
+MYSQL_MCP_USER=app_user
+MYSQL_MCP_PASSWORD=stored-outside-git
+```
+
+Connection settings:
 
 ```text
 MYSQL_MCP_HOST=127.0.0.1
 MYSQL_MCP_PORT=3306
-MYSQL_MCP_USER=app_user
-MYSQL_MCP_PASSWORD=stored-outside-git
 MYSQL_MCP_DATABASE=app_db
 ```
+
+`MYSQL_MCP_HOST` defaults to `127.0.0.1`. `MYSQL_MCP_PORT` defaults to `3306`. `MYSQL_MCP_DATABASE` is optional until a database-specific tool needs a database; pass a `database` argument to those tools when no default database is configured.
 
 Security variables:
 
@@ -126,7 +134,7 @@ packages/mysql-mcp-codex-skill -> ~/.codex/skills/mysql-mcp
 
 Restart Codex after copying the skill.
 
-Add the MCP server to Codex config. Prefer the absolute path to the repo virtual environment's Python executable.
+Add the MCP server to Codex config. Prefer the absolute path to the repo virtual environment's Python executable. This avoids accidentally importing an unrelated globally installed `mysql_mcp_server` package.
 
 Windows example:
 
@@ -184,7 +192,7 @@ Never print raw passwords or secret environment values. `get_connection_info` in
 
 ## Verify
 
-Run these from the repo after installation:
+Activate the repo virtual environment first, then run these from the repo:
 
 ```powershell
 ruff check .

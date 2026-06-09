@@ -40,17 +40,26 @@ python -m pip install -e ".[dev]"
 
 No secrets are committed. Start from `.env.example` only as a reference.
 
+Use the repo virtual environment's Python for local runs, tests, and MCP config. Do not rely on a global `python`; another package named `mysql_mcp_server` may already be installed globally and can cause misleading imports or test failures.
+
 ## Environment Variables
 
-Required:
+Required at startup:
+
+```text
+MYSQL_MCP_USER=your_user
+MYSQL_MCP_PASSWORD=your_password
+```
+
+Connection settings:
 
 ```text
 MYSQL_MCP_HOST=127.0.0.1
 MYSQL_MCP_PORT=3306
-MYSQL_MCP_USER=your_user
-MYSQL_MCP_PASSWORD=your_password
 MYSQL_MCP_DATABASE=optional_default_database
 ```
+
+`MYSQL_MCP_HOST` defaults to `127.0.0.1`. `MYSQL_MCP_PORT` defaults to `3306`. `MYSQL_MCP_DATABASE` is optional, but database-specific tools such as `list_tables` and `describe_table` need either `MYSQL_MCP_DATABASE` or a `database` argument.
 
 Security controls:
 
@@ -124,6 +133,7 @@ The server uses stdio transport by default.
 Add a server entry to your Codex MCP config. Keep secrets in the environment or a local secret manager, not in the repo.
 
 Prefer the absolute path to the virtual environment's Python executable so Codex can import this package reliably.
+This is important on machines where a different `mysql_mcp_server` package may already be installed in the global Python environment.
 
 Windows example:
 
@@ -181,10 +191,12 @@ Even with writes enabled, the calling agent should preview target rows first and
 
 ## Verify
 
+Activate the repo virtual environment first, then run:
+
 ```powershell
 ruff check .
 pytest
-pip-audit
+pip-audit .
 ```
 
 `pip-audit` may need network access to check current vulnerability data.

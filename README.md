@@ -123,9 +123,13 @@ The server uses stdio transport by default.
 
 Add a server entry to your Codex MCP config. Keep secrets in the environment or a local secret manager, not in the repo.
 
+Prefer the absolute path to the virtual environment's Python executable so Codex can import this package reliably.
+
+Windows example:
+
 ```toml
 [mcp_servers.mysql_mcp]
-command = "python"
+command = "C:/path/to/mysql-mcp-server/.venv/Scripts/python.exe"
 args = ["-m", "mysql_mcp_server"]
 startup_timeout_sec = 30
 
@@ -136,6 +140,12 @@ MYSQL_MCP_USER = "app_user"
 MYSQL_MCP_DATABASE = "app_db"
 MYSQL_MCP_SSL = "false"
 MYSQL_MCP_ALLOW_WRITES = "false"
+```
+
+macOS/Linux command path example:
+
+```toml
+command = "/path/to/mysql-mcp-server/.venv/bin/python"
 ```
 
 If your MCP client process was already running when you changed environment variables, restart the client so it inherits the new values.
@@ -188,3 +198,12 @@ packages/mysql-mcp-codex-skill/SKILL.md
 ```
 
 Copy the `packages/mysql-mcp-codex-skill` folder into your Codex skills directory to make the usage guidance discoverable by another agent.
+
+Examples:
+
+```text
+C:\Users\YOUR_USER\.codex\skills\mysql-mcp
+~/.codex/skills/mysql-mcp
+```
+
+Restart Codex after copying the skill.

@@ -7,13 +7,28 @@ description: Build, install, configure, and safely use a secret-free MySQL MCP s
 
 Use this skill to install or operate the public `mysql-mcp-server` package.
 
-## Install
+## Install The Server
 
 1. Clone or open the repo.
 2. Create a Python 3.11+ virtual environment.
 3. Install with `python -m pip install -e ".[dev]"`.
-4. Configure connection settings through environment variables or MCP client config.
-5. Restart the MCP client after changing inherited environment variables.
+4. Configure Codex to run the server with the virtual environment's Python executable.
+5. Configure connection settings through environment variables or MCP client config.
+6. Restart Codex after changing inherited environment variables or MCP config.
+
+Windows PowerShell install:
+
+```powershell
+git clone git@github.com:YOUR_ORG/mysql-mcp-server.git
+cd mysql-mcp-server
+
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
+```
+
+Use the venv Python in MCP config so Codex can import the installed package.
 
 ## Libraries
 
@@ -51,6 +66,8 @@ MYSQL_MCP_MAX_ROWS=200
 
 Default SSL off only for localhost, local tunnels, or managed local proxies. For direct remote MySQL, set `MYSQL_MCP_SSL=true` and keep `MYSQL_MCP_SSL_VERIFY=true`.
 
+If `MYSQL_MCP_SSL=false` and the host is not localhost, `127.0.0.1`, `::1`, or a clearly documented local proxy endpoint, stop and surface the risk before querying.
+
 ## PEM Files
 
 Never commit PEM, key, certificate, `.env`, or local credential files.
@@ -80,11 +97,24 @@ Prefer read-only workflows:
 
 If SSL is disabled for a non-local host, surface the risk before querying. Do not silently continue for a remote direct database connection unless the user accepts that risk.
 
-## Codex Config Example
+## Install For Codex
+
+Copy the skill package into Codex if the user wants future agents to discover this guidance:
+
+```text
+packages/mysql-mcp-codex-skill -> C:\Users\YOUR_USER\.codex\skills\mysql-mcp
+packages/mysql-mcp-codex-skill -> ~/.codex/skills/mysql-mcp
+```
+
+Restart Codex after copying the skill.
+
+Add the MCP server to Codex config. Prefer the absolute path to the repo virtual environment's Python executable.
+
+Windows example:
 
 ```toml
 [mcp_servers.mysql_mcp]
-command = "python"
+command = "C:/path/to/mysql-mcp-server/.venv/Scripts/python.exe"
 args = ["-m", "mysql_mcp_server"]
 startup_timeout_sec = 30
 
@@ -98,3 +128,38 @@ MYSQL_MCP_ALLOW_WRITES = "false"
 ```
 
 Keep `MYSQL_MCP_PASSWORD` in a local secret manager or inherited environment, not in committed repo files.
+
+macOS/Linux command path example:
+
+```toml
+command = "/path/to/mysql-mcp-server/.venv/bin/python"
+```
+
+## Use The Tools
+
+Use tools in this sequence:
+
+1. `get_connection_info` to confirm sanitized config. Check `password_set`, `ssl_enabled`, `ssl_verify`, and `allow_writes`.
+2. `ping_db` to confirm the configured database is reachable.
+3. `show_databases` when the target database is unclear.
+4. `list_tables` before constructing queries.
+5. `describe_table` before querying a table or planning writes.
+6. `sql_query` for read-only SQL. Use `%s` placeholders and pass JSON in `params_json`.
+7. `sql_execute` only for confirmed writes with `MYSQL_MCP_ALLOW_WRITES=true`.
+
+Read query example:
+
+```sql
+SELECT id, email
+FROM users
+WHERE status = %s
+LIMIT 10
+```
+
+`params_json` example:
+
+```json
+["active"]
+```
+
+Never print raw passwords or secret environment values. `get_connection_info` intentionally returns only `password_set`.

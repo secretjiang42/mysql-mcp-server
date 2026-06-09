@@ -26,6 +26,8 @@ Use Python 3.11+ with:
 - `ruff`: linting.
 - `pip-audit`: dependency audit.
 
+This project is licensed under MIT. Direct third-party dependency license notes are in `THIRD_PARTY_NOTICES.md`.
+
 ## Install
 
 ```powershell

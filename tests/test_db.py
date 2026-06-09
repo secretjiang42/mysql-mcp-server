@@ -10,7 +10,7 @@ from mysql_mcp_server.db import is_read_only_sql, parse_params
     [
         ("SELECT 1", True),
         (" show tables", True),
-        ("WITH recent AS (SELECT 1) SELECT * FROM recent", True),
+        ("WITH recent AS (SELECT 1) SELECT * FROM recent", False),
         ("UPDATE users SET active = 0", False),
         ("DELETE FROM users", False),
     ],

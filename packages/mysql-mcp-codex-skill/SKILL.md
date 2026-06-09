@@ -173,6 +173,8 @@ Use tools in this sequence:
 6. `sql_query` for read-only SQL. Use `%s` placeholders and pass JSON in `params_json`.
 7. `sql_execute` only for confirmed writes with `MYSQL_MCP_ALLOW_WRITES=true`.
 
+`sql_query` should only accept queries whose first SQL keyword is `SELECT`, `SHOW`, `DESCRIBE`, `DESC`, or `EXPLAIN`. Reject `WITH` / CTE queries unless the server adds a real SQL parser, because `WITH` can lead into mutating statements.
+
 Read query example:
 
 ```sql

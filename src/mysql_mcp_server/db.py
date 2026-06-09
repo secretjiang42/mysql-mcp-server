@@ -16,7 +16,6 @@ READ_ONLY_PREFIXES = (
     "describe",
     "desc",
     "explain",
-    "with",
 )
 
 

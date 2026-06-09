@@ -179,6 +179,8 @@ With:
 ["active"]
 ```
 
+`sql_query` uses a conservative first-keyword allowlist: `SELECT`, `SHOW`, `DESCRIBE`, `DESC`, and `EXPLAIN`. Queries beginning with `WITH` are intentionally rejected because CTEs can lead into mutating statements; use a plain `SELECT` or add a real SQL parser before enabling CTE support.
+
 ## Write Safety
 
 Writes are disabled by default. `sql_execute` raises an explicit error unless:

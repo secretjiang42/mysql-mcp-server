@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "mysql-mcp-server"
 version = "0.1.0"
-description = "Secret-free, configurable MySQL MCP server with optional TLS and fail-closed writes."
+description = "Configurable MySQL MCP server with optional TLS and fail-closed writes."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"

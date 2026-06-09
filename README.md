@@ -1,8 +1,8 @@
 # MySQL MCP Server
 
-A reusable, secret-free Model Context Protocol server for MySQL.
+A reusable Model Context Protocol server for MySQL.
 
-This repo is intended to be easy for another AI agent or developer to install, inspect, and configure without copying credentials into source control. All connection settings come from environment variables.
+This repo is intended to be easy for another AI agent or developer to install, inspect, and configure. All connection settings come from environment variables.
 
 ## What It Provides
 
@@ -207,13 +207,13 @@ pip-audit .
 
 ## Skill Package
 
-This repo includes an installable Codex skill at:
+This repo includes an installable Codex skill package at:
 
 ```text
-packages/mysql-mcp-codex-skill/SKILL.md
+packages/mysql-mcp-codex-skill/
 ```
 
-Copy the `packages/mysql-mcp-codex-skill` folder into your Codex skills directory to make the usage guidance discoverable by another agent.
+Install the skill by placing the whole `packages/mysql-mcp-codex-skill` folder in your Codex skills directory and naming the destination folder `mysql-mcp`. Do not copy only the text from `SKILL.md`; Codex discovers skills by folder.
 
 Examples:
 

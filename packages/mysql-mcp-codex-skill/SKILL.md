@@ -1,6 +1,6 @@
 ---
 name: mysql-mcp
-description: Build, install, configure, and safely use a secret-free MySQL MCP server. Use when setting up MySQL MCP access for Codex or another AI agent, documenting SSL/TLS options, configuring localhost versus remote MySQL connections, choosing Python libraries, or reviewing SQL tool safety.
+description: Build, install, configure, and safely use a reusable MySQL MCP server. Use when setting up MySQL MCP access for Codex or another AI agent, documenting SSL/TLS options, configuring localhost versus remote MySQL connections, choosing Python libraries, or reviewing SQL tool safety.
 ---
 
 # MySQL MCP
@@ -125,14 +125,33 @@ If SSL is disabled for a non-local host, surface the risk before querying. Do no
 
 ## Install For Codex
 
-Copy the skill package into Codex if the user wants future agents to discover this guidance:
+Install the skill package into Codex if the user wants future agents to discover this guidance. Install the whole folder, not just the contents of `SKILL.md`.
 
 ```text
 packages/mysql-mcp-codex-skill -> C:\Users\YOUR_USER\.codex\skills\mysql-mcp
 packages/mysql-mcp-codex-skill -> ~/.codex/skills/mysql-mcp
 ```
 
-Restart Codex after copying the skill.
+Windows PowerShell example:
+
+```powershell
+$repo = 'C:\path\to\mysql-mcp-server'
+$skills = "$env:USERPROFILE\.codex\skills"
+New-Item -ItemType Directory -Force -Path $skills | Out-Null
+Copy-Item `
+  -LiteralPath "$repo\packages\mysql-mcp-codex-skill" `
+  -Destination "$skills\mysql-mcp" `
+  -Recurse
+```
+
+macOS/Linux example:
+
+```bash
+mkdir -p ~/.codex/skills
+cp -R /path/to/mysql-mcp-server/packages/mysql-mcp-codex-skill ~/.codex/skills/mysql-mcp
+```
+
+Restart Codex after installing the skill so the skill metadata is loaded.
 
 Add the MCP server to Codex config. Prefer the absolute path to the repo virtual environment's Python executable. This avoids accidentally importing an unrelated globally installed `mysql_mcp_server` package.
 
@@ -175,7 +194,75 @@ Use tools in this sequence:
 
 `sql_query` should only accept queries whose first SQL keyword is `SELECT`, `SHOW`, `DESCRIBE`, `DESC`, or `EXPLAIN`. Reject `WITH` / CTE queries unless the server adds a real SQL parser, because `WITH` can lead into mutating statements.
 
-Read query example:
+### Basic Health Checks
+
+Call `ping` first when checking whether the MCP server process is alive.
+
+Expected result shape:
+
+```json
+{"status": "ok"}
+```
+
+Call `get_connection_info` before database work. Confirm it returns sanitized config only:
+
+```json
+{
+  "host": "127.0.0.1",
+  "port": 3306,
+  "user": "app_user",
+  "database": "app_db",
+  "password_set": true,
+  "ssl_enabled": false,
+  "ssl_verify": true,
+  "allow_writes": false,
+  "max_rows": 200
+}
+```
+
+Do not ask for, print, log, or infer the raw password. `password_set` is enough.
+
+Call `ping_db` to confirm the MySQL login and network path:
+
+```json
+{"status": "ok", "result": {"ok": 1}}
+```
+
+### Schema Discovery
+
+List databases visible to the configured MySQL user:
+
+```text
+show_databases()
+```
+
+List tables from the configured default database:
+
+```text
+list_tables()
+```
+
+List tables from an explicit database:
+
+```text
+list_tables(database="analytics")
+```
+
+Describe a table from the default database:
+
+```text
+describe_table(table_name="users")
+```
+
+Describe a table from an explicit database:
+
+```text
+describe_table(table_name="orders", database="commerce")
+```
+
+### Read Queries
+
+Simple read query:
 
 ```sql
 SELECT id, email
@@ -184,13 +271,88 @@ WHERE status = %s
 LIMIT 10
 ```
 
-`params_json` example:
+Parameters for the query:
 
 ```json
 ["active"]
 ```
 
-Never print raw passwords or secret environment values. `get_connection_info` intentionally returns only `password_set`.
+Call as:
+
+```text
+sql_query(
+  query="SELECT id, email FROM users WHERE status = %s LIMIT 10",
+  params_json="[\"active\"]"
+)
+```
+
+Request more rows when needed:
+
+```text
+sql_query(
+  query="SELECT id, created_at FROM audit_events ORDER BY created_at DESC",
+  max_rows=1000
+)
+```
+
+Use qualified table names for multi-database reads when the MySQL user has grants:
+
+```sql
+SELECT u.id, a.account_name
+FROM app_db.users AS u
+JOIN billing_db.accounts AS a ON a.user_id = u.id
+LIMIT 25
+```
+
+Allowed metadata examples:
+
+```sql
+SHOW TABLES;
+SHOW CREATE TABLE users;
+DESCRIBE users;
+EXPLAIN SELECT * FROM users WHERE id = %s;
+```
+
+Rejected examples:
+
+```sql
+WITH recent AS (SELECT * FROM users) SELECT * FROM recent;
+UPDATE users SET active = 0 WHERE id = %s;
+DELETE FROM users WHERE id = %s;
+```
+
+### Writes
+
+`sql_execute` is disabled by default. If it raises this error, the server is behaving correctly:
+
+```text
+Writes are disabled. Set MYSQL_MCP_ALLOW_WRITES=true to enable.
+```
+
+Before any write, the agent must:
+
+1. Confirm the exact database and table.
+2. Preview target rows with `sql_query`.
+3. Get explicit user confirmation of the write.
+4. Ensure `MYSQL_MCP_ALLOW_WRITES=true`.
+5. Prefer a least-privilege MySQL user for the intended write scope.
+
+Example preview:
+
+```sql
+SELECT id, status
+FROM users
+WHERE id = %s;
+```
+
+Example confirmed write:
+
+```text
+sql_execute(
+  query="UPDATE users SET status = %s WHERE id = %s",
+  params_json="[\"inactive\", 123]"
+)
+```
 
 ## Verify
 

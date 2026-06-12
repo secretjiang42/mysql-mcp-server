@@ -39,7 +39,7 @@ server.
 ## Install
 
 ```powershell
-git clone git@github.com:YOUR_ORG/mysql-mcp-server.git
+git clone https://github.com/secretjiang42/mysql-mcp-server.git
 cd mysql-mcp-server
 
 python -m venv .venv
@@ -60,6 +60,8 @@ Required at startup:
 MYSQL_MCP_USER=your_user
 MYSQL_MCP_PASSWORD=your_password
 ```
+
+`MYSQL_MCP_PASSWORD` must be set, but it may be set to an empty string for local accounts with no password.
 
 Connection settings:
 
@@ -82,7 +84,11 @@ MYSQL_MCP_SSL_CLIENT_CERT=
 MYSQL_MCP_SSL_CLIENT_KEY=
 MYSQL_MCP_ALLOW_WRITES=false
 MYSQL_MCP_MAX_ROWS=200
+MYSQL_MCP_CONNECT_TIMEOUT=10
+MYSQL_MCP_QUERY_TIMEOUT=30
 ```
+
+`MYSQL_MCP_CONNECT_TIMEOUT` and `MYSQL_MCP_QUERY_TIMEOUT` are in seconds. The query timeout applies to each read/write on the connection, so a runaway query fails instead of hanging the tool call. Raise it if you expect slow analytical queries.
 
 `MYSQL_MCP_SSL=false` is the default because local development usually connects to `127.0.0.1`, `localhost`, a Unix socket, or a Cloud SQL/Auth Proxy style local tunnel. That is not appropriate for direct remote database connections.
 
@@ -189,7 +195,9 @@ With:
 ["active"]
 ```
 
-`sql_query` uses a conservative first-keyword allowlist: `SELECT`, `SHOW`, `DESCRIBE`, `DESC`, and `EXPLAIN`. Queries beginning with `WITH` are intentionally rejected because CTEs can lead into mutating statements; use a plain `SELECT` or add a real SQL parser before enabling CTE support.
+`sql_query` uses a conservative first-keyword allowlist: `SELECT`, `SHOW`, `DESCRIBE`, `DESC`, and `EXPLAIN`. Queries beginning with `WITH` are intentionally rejected because CTEs can lead into mutating statements; use a plain `SELECT` or add a real SQL parser before enabling CTE support. `EXPLAIN ANALYZE` is also rejected because MySQL executes the analyzed statement, which can mutate data when it is an `UPDATE` or `DELETE`.
+
+This is keyword filtering, not SQL parsing. It does not block statements with side effects that begin with an allowed keyword, such as `SELECT ... INTO OUTFILE` or `SELECT` calls to stored functions that write data. Use a least-privilege read-only MySQL account as the primary protection.
 
 ## Write Safety
 

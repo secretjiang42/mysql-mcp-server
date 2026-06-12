@@ -55,11 +55,15 @@ class MySQLConfig:
     ssl_client_key: Path | None
     allow_writes: bool
     max_rows: int
+    connect_timeout: int
+    query_timeout: int
 
     @classmethod
     def from_env(cls) -> MySQLConfig:
         user = _env("MYSQL_MCP_USER")
-        password = _env("MYSQL_MCP_PASSWORD")
+        # Read the password directly so an explicitly set empty string is
+        # allowed for local accounts with no password.
+        password = os.getenv("MYSQL_MCP_PASSWORD")
         if not user:
             raise ValueError("MYSQL_MCP_USER is required")
         if password is None:
@@ -79,6 +83,8 @@ class MySQLConfig:
             ssl_client_key=_path_env("MYSQL_MCP_SSL_CLIENT_KEY"),
             allow_writes=_bool_env("MYSQL_MCP_ALLOW_WRITES", False),
             max_rows=_int_env("MYSQL_MCP_MAX_ROWS", 200),
+            connect_timeout=_int_env("MYSQL_MCP_CONNECT_TIMEOUT", 10),
+            query_timeout=_int_env("MYSQL_MCP_QUERY_TIMEOUT", 30),
         )
         config.validate()
         return config
@@ -88,6 +94,10 @@ class MySQLConfig:
             raise ValueError("MYSQL_MCP_PORT must be between 1 and 65535")
         if self.max_rows < 1:
             raise ValueError("MYSQL_MCP_MAX_ROWS must be at least 1")
+        if self.connect_timeout < 1:
+            raise ValueError("MYSQL_MCP_CONNECT_TIMEOUT must be at least 1")
+        if self.query_timeout < 1:
+            raise ValueError("MYSQL_MCP_QUERY_TIMEOUT must be at least 1")
         if self.ssl_client_key and not self.ssl_client_cert:
             raise ValueError("MYSQL_MCP_SSL_CLIENT_CERT is required with MYSQL_MCP_SSL_CLIENT_KEY")
         for path in [
@@ -135,6 +145,8 @@ class MySQLConfig:
             "ssl_client_key_set": self.ssl_client_key is not None,
             "allow_writes": self.allow_writes,
             "max_rows": self.max_rows,
+            "connect_timeout": self.connect_timeout,
+            "query_timeout": self.query_timeout,
         }
 
     @staticmethod

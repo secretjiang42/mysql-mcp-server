@@ -47,6 +47,22 @@ Please include:
 - Limit result sizes with `MYSQL_MCP_MAX_ROWS` and avoid sending sensitive or
   unnecessary data to AI models.
 
+## Security Reviews and Automated Checks
+
+This project uses automated checks, but they are not a substitute for a formal
+security audit or penetration test.
+
+- GitHub CodeQL was enabled through GitHub and passed on the PR that introduced
+  this security policy.
+- `pip-audit 2.10.0` was run locally against the project virtual environment on
+  2026-06-12 and reported: "No known vulnerabilities found."
+- GitHub Actions runs `pip-audit` on pull requests, pushes to `main`, weekly
+  schedule, and manual dispatch.
+- GitHub Actions runs OSV-Scanner on pull requests and as a weekly/push scan.
+  OSV results are uploaded to GitHub code scanning when findings are produced.
+- No independent third-party security audit or penetration test has been
+  performed unless one is explicitly documented in a later release note.
+
 ## AI Model and Agent Risks
 
 AI models and autonomous agents can misunderstand instructions, hallucinate SQL,

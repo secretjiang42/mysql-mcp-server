@@ -214,10 +214,12 @@ Activate the repo virtual environment first, then run:
 ```powershell
 ruff check .
 pytest
-pip-audit .
+python -m pip_audit
 ```
 
-`pip-audit` may need network access to check current vulnerability data.
+`pip-audit` may need network access to check current vulnerability data. The
+repository also runs automated `pip-audit` and OSV-Scanner checks in GitHub
+Actions.
 
 ## Skill Package
 

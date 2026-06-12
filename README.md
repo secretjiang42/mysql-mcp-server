@@ -28,6 +28,14 @@ Use Python 3.11+ with:
 
 This project is licensed under MIT. Direct third-party dependency license notes are in `THIRD_PARTY_NOTICES.md`.
 
+The MIT License already includes a broad "AS IS" warranty disclaimer and
+limitation of liability. This project also includes a project-specific risk
+notice in `LICENSE` and operational guidance in `SECURITY.md` because MCP
+clients and AI agents can execute database tools incorrectly. You are
+responsible for database permissions, backups, restores, audit logging, model
+behavior, and human approval workflows around any database connected to this
+server.
+
 ## Install
 
 ```powershell
@@ -192,6 +200,12 @@ MYSQL_MCP_ALLOW_WRITES=true
 ```
 
 Even with writes enabled, the calling agent should preview target rows first and ask for explicit confirmation before running `INSERT`, `UPDATE`, `DELETE`, DDL, or other mutating statements.
+
+AI-generated SQL can be wrong. Before enabling writes against important data,
+use a dedicated least-privilege database account, make a backup, verify restore
+procedures, and confirm the exact database, table, filter, and expected target
+row count. Do not rely on an AI model as the only approval layer for
+irreversible changes.
 
 ## Verify
 

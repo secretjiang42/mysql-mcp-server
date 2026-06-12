@@ -19,3 +19,24 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Additional risk notice:
+
+This notice is an operational warning, not an additional license condition.
+
+This project can be connected to real MySQL databases through AI agents,
+automation, and other MCP clients. The MIT License disclaimer above already
+states that the software is provided "AS IS" without warranty and that the
+authors or copyright holders are not liable for claims, damages, or other
+liability arising from use of the software. In practical terms, users are solely
+responsible for how they configure and operate this server, including database
+permissions, backups, restores, audit logging, AI model/tool behavior, and
+approval workflows.
+
+AI models and autonomous agents can generate incorrect SQL, misunderstand
+instructions, use stale context, call tools unexpectedly, or operate on the
+wrong database. If write access is enabled, incorrect queries or unsafe
+workflows can cause irreversible data loss, data corruption, credential
+exposure, or service disruption. Use least-privilege database accounts, keep
+writes disabled by default, review SQL before execution, and maintain tested
+backups before connecting this software to important data.

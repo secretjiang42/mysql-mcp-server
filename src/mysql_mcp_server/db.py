@@ -30,6 +30,9 @@ def connect(config: MySQLConfig) -> Connection:
         cursorclass=DictCursor,
         autocommit=True,
         ssl=config.ssl_context(),
+        connect_timeout=config.connect_timeout,
+        read_timeout=config.query_timeout,
+        write_timeout=config.query_timeout,
     )
 
 
@@ -44,7 +47,15 @@ def parse_params(params_json: str | None) -> Sequence[Any] | Mapping[str, Any] |
 
 def is_read_only_sql(query: str) -> bool:
     stripped = query.strip().lower()
-    return stripped.startswith(READ_ONLY_PREFIXES)
+    if not stripped.startswith(READ_ONLY_PREFIXES):
+        return False
+    if stripped.startswith("explain"):
+        # EXPLAIN ANALYZE executes the statement it explains, and MySQL allows
+        # it on multi-table UPDATE and DELETE, so it is not read-only.
+        rest = stripped[len("explain") :].lstrip()
+        if rest.startswith("analyze"):
+            return False
+    return True
 
 
 def fetch_all(

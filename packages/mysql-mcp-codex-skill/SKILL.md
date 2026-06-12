@@ -21,7 +21,7 @@ The skill is the source of truth for agent-facing install and usage instructions
 Windows PowerShell install:
 
 ```powershell
-git clone git@github.com:YOUR_ORG/mysql-mcp-server.git
+git clone https://github.com/secretjiang42/mysql-mcp-server.git
 cd mysql-mcp-server
 
 python -m venv .venv
@@ -88,7 +88,11 @@ MYSQL_MCP_SSL_CLIENT_CERT=
 MYSQL_MCP_SSL_CLIENT_KEY=
 MYSQL_MCP_ALLOW_WRITES=false
 MYSQL_MCP_MAX_ROWS=200
+MYSQL_MCP_CONNECT_TIMEOUT=10
+MYSQL_MCP_QUERY_TIMEOUT=30
 ```
+
+Timeouts are in seconds. The query timeout applies to each read/write on the connection so runaway queries fail instead of hanging the tool call.
 
 Default SSL off only for localhost, local tunnels, or managed local proxies. For direct remote MySQL, set `MYSQL_MCP_SSL=true` and keep `MYSQL_MCP_SSL_VERIFY=true`.
 
@@ -192,7 +196,7 @@ Use tools in this sequence:
 6. `sql_query` for read-only SQL. Use `%s` placeholders and pass JSON in `params_json`.
 7. `sql_execute` only for confirmed writes with `MYSQL_MCP_ALLOW_WRITES=true`.
 
-`sql_query` should only accept queries whose first SQL keyword is `SELECT`, `SHOW`, `DESCRIBE`, `DESC`, or `EXPLAIN`. Reject `WITH` / CTE queries unless the server adds a real SQL parser, because `WITH` can lead into mutating statements.
+`sql_query` should only accept queries whose first SQL keyword is `SELECT`, `SHOW`, `DESCRIBE`, `DESC`, or `EXPLAIN`. Reject `WITH` / CTE queries unless the server adds a real SQL parser, because `WITH` can lead into mutating statements. Reject `EXPLAIN ANALYZE` because MySQL executes the analyzed statement, which can mutate data when it is an `UPDATE` or `DELETE`.
 
 ### Basic Health Checks
 
